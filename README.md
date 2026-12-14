@@ -7,3 +7,5 @@ Open it at **https://ishibubbles.github.io/daily15/**, then in Safari tap **Shar
 Your log is saved only on your phone. Nothing is sent anywhere. Use **Settings → Save backup file** every week or two.
 
 The source is kept in the ToolsClaude repo under `docs/fitness/`. Copy changes here to publish them.
+
+Exercise drawings in `w/` are from [Workout Guide](https://github.com/bryllim/workout-guide) by Bryl Lim, based on [Everkinetic](https://github.com/everkinetic/data), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Files renamed, not altered.
