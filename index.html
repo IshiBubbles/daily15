@@ -280,6 +280,7 @@ const HOW={
 };
 /* ---------- move library: stick-figure animation (side view, facing right) ---------- */
 const AN={
+ hinge:{c:{a1:[90,90],l1:{p:[102,130],b:-1},l2:{p:[98,130],b:-1}},A:{h:[100,82],t:-90},B:{h:[84,86],t:-16}},
  pike:{c:{l1:{p:[42,127],b:-1},a1:{p:[114,130],b:1},ft:70},A:{h:[70,86],t:40},B:{h:[72,92],t:50}},
  squat:{c:{l1:{p:[102,130],b:-1},l2:{p:[98,130],b:-1},a1:[0,0]},A:{h:[100,82],t:-90},B:{h:[86,110],t:-62}},
  push:{c:{l1:{p:[46,124],b:-1},a1:{p:[126,130],b:1},ft:70},A:{h:[90,110],t:-24},B:{h:[94,123],t:-8}},
@@ -388,7 +389,7 @@ const DAYS=[
 const PH=[{n:'Foundation',w:'Weeks 1–4',on:30,off:30,d:'Learn the moves on the first rung of each ladder. 30s work, 30s rest. Stop 2–3 reps short of failure.'},
  {n:'Build',w:'Weeks 5–8',on:35,off:25,d:'Move up to the second rung on bodyweight moves. 35s work, 25s rest. Go up one dumbbell step where last month felt easy.'},
  {n:'Strength',w:'Weeks 9–12',on:40,off:20,d:'Third rung where your form holds; stay on the second where it does not. 40s work, 20s rest.'}];
-const WARM=[['Jumping jacks',40,'Light and springy. Step side to side instead if you prefer no impact.'],['Arm circles',40,'Big circles, 20s forwards then 20s backwards.'],['Bodyweight squats',40,'Easy pace, full range, open the hips.']];
+const WARM=[['Jumping jacks',30,'Light and springy. Step side to side instead if you prefer no impact.'],['Arm circles',30,'Big circles, 15s forwards then 15s backwards.'],['Hip hinges',30,'Soften your knees and push your hips back, then stand tall. Keep it gentle.']];
 const COOL=[['Hamstring stretch',30,'Sit, legs long, reach towards your toes. Breathe slowly.'],['Chest and shoulder stretch',30,'Hands clasped behind your back, open your chest.']];
 const ROUNDS=3,LS='fit15-v1';
 
@@ -502,7 +503,7 @@ function renderToday(){
   let h='';
   if(i.idx<0)h+=`<div class="note"><b>Your plan starts ${esc(fmtDate(S.set.start))}</b> (${-i.idx} days). Try a session now to learn the moves, or change the start date in Settings.</div>`;
   if(i.day.rec)h+=`<div class="note">Recovery day: gentle mobility with the timer, or swap it for a brisk 15-minute walk and tick it off.</div>`;
-  h+=card('warm','Warm-up · 2 min','Jumping jacks, arm circles, bodyweight squats',WARM.map(w=>w[0]+': '+w[2]).join(' '));
+  h+=card('warm','Warm-up · 2 min','Jumping jacks, arm circles, hip hinges · then 30s to get ready',WARM.map(w=>w[0]+': '+w[2]).join(' '));
   h+='<div class="sec">MAIN SET · '+ROUNDS+' ROUNDS · '+(i.day.rec?'45s ON / 15s OFF':p.on+'s ON / '+p.off+'s OFF')+'</div>';
   for(const k of i.day.x){
     const e=EX[k],l=(r.log&&r.log[k])||{};
@@ -525,7 +526,7 @@ function renderPlan(){
   <div class="ph">${PH.map((p,n)=>`<div class="${n===i.p&&i.idx>=0?'on':''}"><b>${p.n}</b>${p.w}<br>${p.on}s on / ${p.off}s off</div>`).join('')}</div>
   <div class="card" style="margin-top:12px"><b>${esc(i.ph.n)}:</b> ${esc(i.ph.d)}</div>
   <div class="sec">EVERY WEEK</div><div class="card">${order.map(d=>{const D=DAYS[d];return`<div class="wk${d===wd?' on':''}"><b>${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d]}</b><div><b>${D.n}</b><br><span style="color:var(--mut)">${D.x.map(k=>EX[k].n).join(' · ')}</span></div></div>`}).join('')}</div>
-  <div class="sec">EACH SESSION</div><div class="card"><ul><li><b>2 min warm-up</b>: 3 moves × 40s</li><li><b>12 min main set</b>: 4 exercises, 3 rounds, work then rest</li><li><b>1 min cool-down</b>: 2 stretches × 30s</li></ul></div>
+  <div class="sec">EACH SESSION</div><div class="card"><ul><li><b>2 min warm-up</b>: 3 moves × 30s, then 30s to get ready</li><li><b>12 min main set</b>: 4 exercises, 3 rounds, work then 30s rest</li><li><b>1 min cool-down</b>: 2 stretches × 30s</li></ul></div>
   <div class="sec">HOW TO PROGRESS</div><div class="card"><ul>
   <li><b>Bodyweight moves climb a ladder</b>: three versions, one per stage. The app shows this stage's version; tap How to for the full ladder.</li>
   <li>Move up a rung early when you get 12 clean reps in every round, two sessions running. Drop back a rung if your form breaks.</li>
@@ -660,7 +661,8 @@ $('#v-set').addEventListener('click',async e=>{
 let steps=[],si=0,left=0,iv=null,paused=false,ac=null,wl=null,deadline=0;
 function build(){
   const i=info(cur),on=i.day.rec?45:i.ph.on,off=i.day.rec?15:i.ph.off,xs=i.day.x;
-  steps=WARM.map((w,n)=>({k:'warm',fk:['jj','arms','bsq'][n],kind:'warm',n:w[0],c:w[2],s:w[1],lab:'Warm-up '+(n+1)+'/'+WARM.length,last:n===WARM.length-1}));
+  steps=WARM.map((w,n)=>({k:'warm',fk:['jj','arms','hinge'][n],kind:'warm',n:w[0],c:w[2],s:w[1],lab:'Warm-up '+(n+1)+'/'+WARM.length,last:n===WARM.length-1}));
+  steps.push({kind:'rest',n:'Rest',c:'Warm-up done. Take a breather and get ready for the main set.',s:30,lab:'Get ready for the main set',nx:EX[xs[0]].n});
   for(let r=1;r<=ROUNDS;r++)xs.forEach((k,n)=>{
     const e=EX[k];
     steps.push({k,kind:'work',n:e.n,c:e.c,s:on,lab:'Round '+r+' of '+ROUNDS+' · Work',w:e.s?'Suggested: '+e.s[i.p]+' kg':e.v?e.v[i.p]:'',last:r===ROUNDS});
