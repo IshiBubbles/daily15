@@ -657,7 +657,7 @@ $('#v-set').addEventListener('click',async e=>{
 });
 
 /* ---------- player ---------- */
-let steps=[],si=0,left=0,iv=null,paused=false,ac=null,wl=null;
+let steps=[],si=0,left=0,iv=null,paused=false,ac=null,wl=null,deadline=0;
 function build(){
   const i=info(cur),on=i.day.rec?45:i.ph.on,off=i.day.rec?15:i.ph.off,xs=i.day.x;
   steps=WARM.map((w,n)=>({k:'warm',fk:['jj','arms','bsq'][n],kind:'warm',n:w[0],c:w[2],s:w[1],lab:'Warm-up '+(n+1)+'/'+WARM.length,last:n===WARM.length-1}));
@@ -670,6 +670,16 @@ function build(){
   COOL.forEach((w,n)=>steps.push({k:'cool',kind:'warm',n:w[0],c:w[2],s:w[1],lab:'Cool-down '+(n+1)+'/'+COOL.length,last:n===COOL.length-1}));
 }
 function beep(f,d){try{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+async function keepAwake(){
+  if($('#pl').hidden||document.hidden||!navigator.wakeLock)return;
+  if(wl&&!wl.released)return;
+  try{
+    const lock=await navigator.wakeLock.request('screen');
+    if($('#pl').hidden||document.hidden){lock.release();return}
+    wl=lock;
+    lock.addEventListener('release',()=>{if(wl===lock)wl=null});
+  }catch(e){wl=null}
+}
 function show(){
   const st=steps[si];
   $('#pl').className=st.kind==='rest'?'rest':st.kind==='warm'?'warm':'';
@@ -692,10 +702,12 @@ function finishStep(){
   const st=steps[si];
   if(st.k&&st.last&&!rec(cur).ticks[st.k])setTick(st.k,true);
 }
-function goTo(n){si=n;left=steps[si].s;show()}
+function goTo(n){si=n;left=steps[si].s;deadline=Date.now()+left*1000;show()}
 function tick(){
   if(paused)return;
-  left--;
+  // Keep visible countdowns tied to elapsed time if a callback is delayed.
+  const now=Date.now();
+  left=Math.max(0,Math.ceil((deadline-now)/1000));
   if(left>0&&left<=3)beep(660,.15);
   if(left<=0){
     finishStep();
@@ -706,22 +718,27 @@ function tick(){
 }
 async function start(){
   try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
-  try{wl=await navigator.wakeLock.request('screen')}catch(e){wl=null}
   build();$('#pseg').innerHTML=steps.map(st=>`<i class="${st.kind==='rest'?'r':''}"><b></b></i>`).join('');paused=false;goTo(0);$('#pl').hidden=false;$('#pp').focus();
-  clearInterval(iv);iv=setInterval(tick,1000);beep(990,.3);
+  clearInterval(iv);iv=setInterval(tick,1000);beep(990,.3);keepAwake();
 }
 function end(done){
   clearInterval(iv);iv=null;$('#pl').hidden=true;
-  try{wl&&wl.release()}catch(e){}
+  const lock=wl;wl=null;try{lock&&lock.release()}catch(e){}
   tab='today';render();
   if(done){beep(880,.2);setTimeout(()=>beep(1320,.5),220);
     const n=document.createElement('div');n.className='note';n.innerHTML='<b>Session complete.</b> Add your best reps and weights below, then your check-in.';$('#v-today').prepend(n)}
 }
 $('#go').onclick=start;
-$('#pp').onclick=()=>{paused=!paused;show()};
+$('#pp').onclick=()=>{if(!paused)left=Math.max(0,Math.ceil((deadline-Date.now())/1000));paused=!paused;if(!paused)deadline=Date.now()+left*1000;show()};
 $('#pf').onclick=()=>{finishStep();if(si>=steps.length-1)end(true);else goTo(si+1)};
 $('#pb').onclick=()=>goTo(Math.max(0,si-1));
 $('#pq').onclick=()=>end(false);
+document.addEventListener('visibilitychange',()=>{
+  // Do not count an exercise as completed while the phone is locked or the app
+  // is in the background. Leave the player paused for an explicit resume.
+  if(document.hidden&&!$('#pl').hidden&&!paused){left=Math.max(1,Math.ceil((deadline-Date.now())/1000));paused=true;show()}
+  else if(!document.hidden&&!$('#pl').hidden)keepAwake();
+});
 document.addEventListener('keydown',e=>{if($('#pl').hidden)return;if(e.key==='Escape')end(false);if(e.key===' '){e.preventDefault();$('#pp').click()}});
 
 render();
