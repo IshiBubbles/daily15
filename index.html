@@ -116,7 +116,7 @@ textarea{width:100%;min-height:80px;border:1px solid var(--line);background:var(
 #bw{width:100%;height:160px;display:block}
 ul{padding-left:20px;margin:6px 0}li{margin:4px 0}
 /* player */
-#pl{--st:var(--acc);position:fixed;inset:0 0 auto;height:100vh;height:100dvh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;z-index:20;background:radial-gradient(90% 55% at 50% 30%,color-mix(in srgb,var(--st) 16%,transparent),transparent 70%),var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
+#pl{--st:var(--acc);position:fixed;inset:0 0 auto;height:100vh;height:100dvh;height:var(--visible-h,100dvh);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;z-index:20;background:radial-gradient(90% 55% at 50% 30%,color-mix(in srgb,var(--st) 16%,transparent),transparent 70%),var(--bg);color:var(--ink);display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
 #pl[hidden]{display:none}
 #pl.rest{--st:var(--rest)}
 #pl.warm{--st:var(--warm)}
@@ -174,6 +174,12 @@ ul{padding-left:20px;margin:6px 0}li{margin:4px 0}
 .vid{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;border-radius:99px;background:var(--acc);color:var(--aink);font-weight:800;text-decoration:none;margin-top:6px}
 #pfig{width:min(240px,58vw,30vh);width:min(240px,58vw,30dvh);margin-bottom:6px}
 #pfig .wg,#pfig .fig{border-radius:20px}
+html.short-screen #pfig{width:min(170px,48vw,24vh);margin-bottom:0}
+html.short-screen .pc{gap:2px}
+html.short-screen #ps{font-size:clamp(76px,22vw,112px);margin:0}
+html.short-screen .ptm{margin:6px auto 8px}
+html.short-screen #pnx{margin-bottom:8px}
+html.short-screen .pb2 button{min-height:52px}
 .wg{position:relative;aspect-ratio:1;background:var(--card2);border-radius:14px;overflow:hidden}
 .wg img{position:absolute;inset:4%;width:92%;height:92%;opacity:0;transition:opacity .18s;-webkit-user-select:none;user-select:none}
 .wg img.on{opacity:1}
@@ -745,6 +751,14 @@ document.addEventListener('keydown',e=>{if($('#pl').hidden)return;if(e.key==='Es
 
 render();
 requestAnimationFrame(loop);
+const fitTimerViewport=()=>{
+  const h=window.visualViewport?window.visualViewport.height:window.innerHeight;
+  document.documentElement.style.setProperty('--visible-h',Math.round(h)+'px');
+  document.documentElement.classList.toggle('short-screen',h<760);
+};
+fitTimerViewport();
+window.addEventListener('resize',fitTimerViewport);
+if(window.visualViewport)window.visualViewport.addEventListener('resize',fitTimerViewport);
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
